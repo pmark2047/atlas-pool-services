@@ -1,1 +1,1 @@
-# atlas-pool-services
+# Atlas Pool Services
