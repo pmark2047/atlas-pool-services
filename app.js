@@ -6,9 +6,9 @@ const addOns = ['Equipment Checks', 'Water Testing', 'Algae Treatment'];
 const weeklyService = 'Weekly Pool Service';
 const services = [weeklyService, 'Water Testing', 'Chemicals Only', 'Algae Treatment', 'Equipment Checks'];
 const clients = [
-  { id: 'hendersons', name: 'The Hendersons', city: 'Lehi', day: 'Tuesday', email: 'hendersons@example.com', phone: '801-555-0101' },
-  { id: 'parkers', name: 'The Parkers', city: 'American Fork', day: 'Wednesday', email: 'parkers@example.com', phone: '801-555-0102' },
-  { id: 'riveras', name: 'The Riveras', city: 'Orem', day: 'Thursday', email: 'riveras@example.com', phone: '801-555-0103' },
+  { id: 'hendersons', name: 'The Hendersons', city: 'Lehi', day: 'Tuesday', email: 'hendersons@example.com', phone: '801-555-0101', services: [weeklyService, 'Equipment Checks'] },
+  { id: 'parkers', name: 'The Parkers', city: 'American Fork', day: 'Wednesday', email: 'parkers@example.com', phone: '801-555-0102', services: [weeklyService, 'Water Testing'] },
+  { id: 'riveras', name: 'The Riveras', city: 'Orem', day: 'Thursday', email: 'riveras@example.com', phone: '801-555-0103', services: [weeklyService, 'Chemicals Only'] },
 ];
 const visits = [
   {
@@ -38,7 +38,14 @@ function readDemoState() {
     if (saved !== null) {
       const data = JSON.parse(saved);
       // Older demos saved only the order array.
-      return Array.isArray(data) ? { orders: data, addedClients: [], clientEdits: {} } : data;
+      if (Array.isArray(data)) return { orders: data, addedClients: [], clientEdits: {} };
+      const hendersons = data.clientEdits.hendersons;
+      if (hendersons?.services.includes('Filter Cleaning')) {
+        hendersons.services = [...new Set(hendersons.services.map(service =>
+          service === 'Filter Cleaning' ? 'Equipment Checks' : service
+        ))];
+      }
+      return data;
     }
   } catch {
     // Use the current page session if storage is unavailable.
@@ -68,7 +75,7 @@ function text(value = '') {
 }
 
 function serviceState(orders, includePending = false) {
-  const state = { day: 'Tuesday', plan: 'Active', addons: new Set(['Equipment Checks']) };
+  const state = { day: 'Tuesday', plan: 'Active', addons: new Set(clients[0].services.slice(1)) };
   for (const order of [...orders].reverse()) {
     if (order.status !== 'CONFIRMED' && !(includePending && order.status === 'PENDING')) continue;
     if (order.change === 'day') state.day = order.value;
@@ -165,14 +172,14 @@ function ownerOverview(orders, stops, converted) {
 }
 
 function ownerRoster(data, state) {
-  const sampleClients = clients.map((client, index) => ({
-    ...client,
-    day: index === 0 ? state.day : client.day,
-    plan: index === 0 ? state.plan : 'Active',
-    services: index === 0 ? [weeklyService, ...state.addons] : [weeklyService],
-    ...data.clientEdits[client.id],
-  }));
-  return [...sampleClients, ...data.addedClients];
+  const sampleClients = clients.map((client, index) => {
+    const edits = data.clientEdits[client.id];
+    const defaults = index === 0
+      ? { day: state.day, plan: state.plan, services: [weeklyService, ...state.addons] }
+      : { day: client.day, plan: 'Active', services: client.services };
+    return { ...client, ...defaults, ...edits, services: [...(edits?.services ?? defaults.services)] };
+  });
+  return [...sampleClients, ...data.addedClients.map(client => ({ ...client, services: [...client.services] }))];
 }
 
 function ownerClients(roster) {
@@ -245,8 +252,9 @@ function openClientForm(button) {
 }
 
 function saveClient(form, fields) {
-  const data = readDemoState();
+  const data = { ...readDemoState() };
   const { convertOrder, editClient } = form.dataset;
+  // FormData.getAll returns a fresh array for the client being saved.
   const changes = { services: fields.getAll('services'), day: fields.get('day') };
   let clientId = editClient;
   if (editClient) {
