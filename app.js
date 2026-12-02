@@ -146,7 +146,7 @@ function serviceControls(state, orders) {
 
 function requestForm() {
   return `<form class="card form" id="service-request">
-    <h3>Request service</h3><p>Tell Brig what you’d like checked or taken care of.</p>
+    <h3>Request service</h3><p>Tell Brigham what you’d like checked or taken care of.</p>
     <label>What can we help with?<textarea name="details" rows="4" maxlength="500" required></textarea></label>
     <button class="button primary" type="submit">Send Service Request</button>
   </form>`;
@@ -319,7 +319,7 @@ function renderDemo(moveFocus = false) {
 
   if (role !== 'client' && role !== 'owner') {
     demo.innerHTML = `<div class="section-heading"><p class="eyebrow">Atlas Pool Service</p><h1 id="demo-title" tabindex="-1">Demo portal</h1><p>Choose a sample login to explore the customer or owner experience. Requests stay in this browser.</p></div>
-      <div class="actions"><a class="button primary" href="#portal/client">Enter as the Hendersons</a><a class="button secondary" href="#portal/owner">Enter as Brig</a></div>`;
+      <div class="actions"><a class="button primary" href="#portal/client">Enter as the Hendersons</a><a class="button secondary" href="#portal/owner">Enter as Brigham</a></div>`;
   } else {
     const owner = role === 'owner';
     const tabs = owner ? ownerTabs : clientTabs;
@@ -340,7 +340,7 @@ function renderDemo(moveFocus = false) {
           request: () => requestForm() + requestDetails(clientOrders.filter(order => !order.change)),
         };
     demo.innerHTML = `<div class="demo-header"><div><p class="eyebrow">${owner ? 'Owner dashboard' : 'Client portal'} · Sample data</p>
-      <h1 id="demo-title" tabindex="-1">${owner ? 'Brig Nelson' : 'The Hendersons'}</h1></div><a class="button secondary" href="#portal">Switch demo login</a></div>
+      <h1 id="demo-title" tabindex="-1">${owner ? 'Brigham Nelson' : 'The Hendersons'}</h1></div><a class="button secondary" href="#portal">Switch demo login</a></div>
       <nav class="demo-nav" aria-label="${owner ? 'Owner dashboard' : 'Client portal'}">
         ${Object.entries(tabs).map(([key, label]) => `<a class="button secondary" href="#portal/${role}/${key}"${key === tab ? ' aria-current="page"' : ''}>${label}</a>`).join('')}
       </nav>
@@ -365,7 +365,7 @@ leadForm.addEventListener('submit', event => {
   const fields = Object.fromEntries(new FormData(leadForm));
   addOrder({ ...fields, source: 'public', kind: 'Free water test' });
   leadForm.reset();
-  leadForm.querySelector('.message').textContent = 'Thanks! Your free water test request was added to Brig’s demo queue.';
+  leadForm.querySelector('.message').textContent = 'Thanks! Your free water test request was added to Brigham’s demo queue.';
 });
 
 demo.addEventListener('submit', event => {
