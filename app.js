@@ -1,0 +1,293 @@
+'use strict';
+
+const storageKey = 'atlas-demo-orders-v1';
+const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+const addOns = ['Equipment Checks', 'Water Testing', 'Algae Treatment'];
+const clients = [
+  { name: 'The Hendersons', city: 'Lehi', day: 'Tuesday' },
+  { name: 'The Parkers', city: 'American Fork', day: 'Wednesday' },
+  { name: 'The Riveras', city: 'Orem', day: 'Thursday' },
+];
+const visits = [
+  {
+    date: 'Tuesday, August 18',
+    tasks: 'Skimmed the surface, brushed the walls, emptied baskets, and tested the water.',
+    chemicals: 'Liquid chlorine and pH reducer.',
+    notes: 'There was light scale at the waterline. Circulation looked good.',
+  },
+  {
+    date: 'Tuesday, August 11',
+    tasks: 'Vacuumed the floor, brushed the steps, emptied baskets, and tested the water.',
+    chemicals: 'Liquid chlorine and alkalinity increaser.',
+    notes: 'Water cleared after brushing and filtration. Recheck the waterline next visit.',
+  },
+];
+const sampleOrders = [
+  { id: 'sample', source: 'client', kind: 'Service request', name: 'The Hendersons', details: 'Please check the light scale on the steps.', status: 'PENDING' },
+];
+const marketing = document.querySelector('#marketing');
+const demo = document.querySelector('#demo');
+const leadForm = document.querySelector('#lead-form');
+let feedback = '';
+let inMemory = sampleOrders;
+
+function readOrders() {
+  try {
+    const saved = localStorage.getItem(storageKey);
+    return saved === null ? inMemory : JSON.parse(saved);
+  } catch {
+    return inMemory;
+  }
+}
+
+function saveOrders(orders) {
+  inMemory = orders;
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(orders));
+  } catch {
+    // The demo still works for this page session if storage is unavailable.
+  }
+}
+
+function addOrder(fields) {
+  const id = globalThis.crypto?.randomUUID?.() ?? String(Date.now()) + Math.random();
+  saveOrders([{ id, status: 'PENDING', ...fields }, ...readOrders()]);
+}
+
+function text(value = '') {
+  const escapes = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  return String(value).replace(/[&<>"']/g, character => escapes[character]);
+}
+
+function serviceState(orders) {
+  const state = { day: 'Tuesday', plan: 'Active', addons: new Set(['Equipment Checks']) };
+  for (const order of [...orders].reverse()) {
+    if (order.status !== 'CONFIRMED') continue;
+    if (order.change === 'day') state.day = order.value;
+    if (order.change === 'plan') state.plan = order.value;
+    if (order.change === 'add') state.addons.add(order.value);
+    if (order.change === 'remove') state.addons.delete(order.value);
+  }
+  return state;
+}
+
+function metric(label, value, details = '') {
+  return `<article class="card metric"><p class="eyebrow">${label}</p><strong>${value}</strong>${details ? `<p>${details}</p>` : ''}</article>`;
+}
+
+function statusList(orders) {
+  if (!orders.length) return '<p>No requests yet.</p>';
+  return orders.map(order => `<article class="row">
+    <div class="queue-head"><strong>${text(order.kind)}</strong><span class="badge">${text(order.status)}</span></div>
+    <p>${text(order.details)}</p>
+  </article>`).join('');
+}
+
+function clientOverview(orders, state) {
+  return `<div class="metrics">
+    ${metric('Next visit', state.plan === 'Active' ? text(state.day) : 'No visit scheduled', text(state.plan))}
+    ${metric('Free chlorine', '3.0 ppm', 'Last visit reading')}
+    ${metric('pH', '7.5', 'Last visit reading')}
+  </div><section class="card stack"><h3>Your requests</h3>${statusList(orders.filter(order => order.source === 'client'))}</section>`;
+}
+
+function serviceHistory() {
+  return visits.map(visit => `<article class="card stack">
+    <h3>${visit.date}</h3>
+    <p><strong>Tasks completed</strong><br>${visit.tasks}</p>
+    <p><strong>Chemicals added</strong><br>${visit.chemicals}</p>
+    <p><strong>Technician notes</strong><br>${visit.notes}</p>
+    <div class="visit-photos">
+      <figure><img src="assets/pool-before.webp" width="768" height="512" loading="lazy" alt="Illustrative cloudy pool water"><figcaption class="fine">Before · Illustrative</figcaption></figure>
+      <figure><img src="assets/pool-after.webp" width="768" height="512" loading="lazy" alt="Illustrative clear pool water"><figcaption class="fine">After · Illustrative</figcaption></figure>
+    </div>
+  </article>`).join('');
+}
+
+function serviceControls(state) {
+  return `<article class="card stack">
+    <h3>Weekly Pool Service</h3><p>${text(state.plan)} · ${text(state.day)}</p>
+    <div class="service-controls">
+      <form class="form" data-change="day">
+        <label>Preferred visit day<select name="value">${days.map(day => `<option ${day === state.day ? 'selected' : ''}>${day}</option>`).join('')}</select></label>
+        <button class="button secondary" type="submit">Request day change</button>
+      </form>
+      <form class="form" data-change="plan">
+        <label>Plan change<select name="value" required><option value="">Choose an option</option>${Object.entries({ Active: 'Resume service', Paused: 'Pause service', Canceled: 'Cancel service' }).filter(([value]) => value !== state.plan).map(([value, label]) => `<option value="${value}">${label}</option>`).join('')}</select></label>
+        <button class="button secondary" type="submit">Request plan change</button>
+      </form>
+    </div>
+  </article>
+  <article class="card stack"><h3>Add-ons</h3>
+    ${addOns.map(addon => {
+      const active = state.addons.has(addon);
+      return `<div class="addon row"><p><strong>${addon}</strong> · ${active ? 'Added' : 'Available'}</p>
+        <button class="button secondary" data-addon="${addon}" data-change="${active ? 'remove' : 'add'}" aria-label="${active ? 'Remove' : 'Add'} ${addon}">${active ? 'Remove' : 'Add'}</button></div>`;
+    }).join('')}
+  </article>`;
+}
+
+function requestForm() {
+  return `<form class="card form" id="service-request">
+    <h3>Request service</h3><p>Tell Brig what you’d like checked or taken care of.</p>
+    <label>What can we help with?<textarea name="details" rows="4" maxlength="500" required></textarea></label>
+    <button class="button primary" type="submit">Send Service Request</button>
+  </form>`;
+}
+
+function ownerOverview(orders, state) {
+  return `<div class="metrics">
+    ${metric('Active clients', clients.length - Number(state.plan !== 'Active'))}
+    ${metric('Weekly route stops', clients.length - Number(state.plan !== 'Active'))}
+    ${metric('Pending orders', orders.filter(order => order.status === 'PENDING').length)}
+  </div>`;
+}
+
+function ownerClients(state) {
+  return `<section class="card stack"><h3>Sample clients</h3>${clients.map((client, index) => `<article class="row">
+    <strong>${client.name}</strong><p>${client.city} · ${index === 0 ? text(state.plan) : 'Active'}</p>
+  </article>`).join('')}</section>`;
+}
+
+function weeklyRoute(state) {
+  const route = clients.slice(1);
+  if (state.plan === 'Active') route.unshift({ ...clients[0], day: state.day });
+  return `<section class="card stack"><h3>Weekly route</h3>${days.map(day => {
+    const stops = route.filter(client => client.day === day);
+    return `<article class="row"><strong>${day}</strong>${stops.length ? stops.map(stop => `<p>${stop.name} · ${stop.city}</p>`).join('') : '<p>No stops scheduled</p>'}</article>`;
+  }).join('')}</section>`;
+}
+
+function ownerQueue(orders) {
+  if (!orders.length) return '<p>No orders yet.</p>';
+  return orders.map(order => `<article class="card queue-item">
+    <div class="queue-head"><h3>${text(order.kind)}</h3><span class="badge">${text(order.status)}</span></div>
+    <p><strong>${text(order.name)}</strong>${order.city ? ` · ${text(order.city)}` : ''}${order.phone ? ` · ${text(order.phone)}` : ''}</p>
+    ${order.details ? `<p>${text(order.details)}</p>` : ''}
+    ${order.status === 'PENDING' ? `<button class="button primary" data-confirm="${text(order.id)}" aria-label="Confirm ${text(order.kind)} for ${text(order.name)}">Confirm request</button>` : ''}
+  </article>`).join('');
+}
+
+const clientTabs = { overview: 'Overview', history: 'Service History', services: 'My Services', request: 'Request Service' };
+const ownerTabs = { overview: 'Overview', clients: 'Clients', route: 'Weekly Route', queue: 'Order Queue' };
+
+function renderDemo(moveFocus = false) {
+  const [root, role, requested] = location.hash.slice(1).split('/');
+  const inPortal = root === 'portal';
+  marketing.hidden = inPortal;
+  demo.hidden = !inPortal;
+  if (!inPortal) {
+    if (moveFocus) {
+      const target = document.getElementById(root || 'home');
+      target?.scrollIntoView();
+    }
+    return;
+  }
+
+  if (role !== 'client' && role !== 'owner') {
+    demo.innerHTML = `<div class="section-heading"><p class="eyebrow">Atlas Pool Service</p><h1 id="demo-title" tabindex="-1">Demo portal</h1><p>Choose a sample login to explore the customer or owner experience. Requests stay in this browser.</p></div>
+      <div class="actions"><a class="button primary" href="#portal/client">Enter as the Hendersons</a><a class="button secondary" href="#portal/owner">Enter as Brig</a></div>`;
+  } else {
+    const owner = role === 'owner';
+    const tabs = owner ? ownerTabs : clientTabs;
+    const tab = Object.hasOwn(tabs, requested) ? requested : 'overview';
+    const orders = readOrders();
+    const state = serviceState(orders);
+    const views = owner
+      ? { overview: () => ownerOverview(orders, state), clients: () => ownerClients(state), route: () => weeklyRoute(state), queue: () => ownerQueue(orders) }
+      : { overview: () => clientOverview(orders, state), history: serviceHistory, services: () => serviceControls(state), request: requestForm };
+    demo.innerHTML = `<div class="demo-header"><div><p class="eyebrow">${owner ? 'Owner dashboard' : 'Client portal'} · Sample data</p>
+      <h1 id="demo-title" tabindex="-1">${owner ? 'Brig Nelson' : 'The Hendersons'}</h1></div><a class="button secondary" href="#portal">Switch demo login</a></div>
+      <nav class="demo-nav" aria-label="${owner ? 'Owner dashboard' : 'Client portal'}">
+        ${Object.entries(tabs).map(([key, label]) => `<a class="button secondary" href="#portal/${role}/${key}"${key === tab ? ' aria-current="page"' : ''}>${label}</a>`).join('')}
+      </nav>
+      <div class="demo-content" aria-label="${tabs[tab]}">${views[tab]()}</div>
+      <p class="message" role="status" tabindex="-1">${text(feedback)}</p>`;
+  }
+
+  if (moveFocus) {
+    window.scrollTo(0, 0);
+    demo.querySelector('#demo-title').focus({ preventScroll: true });
+  }
+}
+
+function submitClient(kind, details, extra = {}) {
+  addOrder({ source: 'client', name: 'The Hendersons', kind, details, ...extra });
+  announce('Request sent to Brig’s demo queue. Your status is PENDING.');
+}
+
+function announce(message) {
+  feedback = message;
+  renderDemo();
+  demo.querySelector('.message').focus();
+}
+
+leadForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const fields = Object.fromEntries(new FormData(leadForm));
+  addOrder({ ...fields, source: 'public', kind: 'Free water test' });
+  leadForm.reset();
+  leadForm.querySelector('.message').textContent = 'Thanks! Your free water test request was added to Brig’s demo queue.';
+});
+
+demo.addEventListener('submit', event => {
+  event.preventDefault();
+  const form = event.target;
+  const data = new FormData(form);
+  if (form.id === 'service-request') {
+    const details = data.get('details').trim();
+    if (!details) {
+      form.elements.details.setCustomValidity('Enter a short description of your request.');
+      form.reportValidity();
+      return;
+    }
+    submitClient('Service request', details);
+    return;
+  }
+  const change = form.dataset.change;
+  const value = data.get('value');
+  if (change === 'day') submitClient('Visit day change', `Preferred visit day: ${value}.`, { change, value });
+  if (change === 'plan') submitClient('Plan change', `Requested plan status: ${value}.`, { change, value });
+});
+
+demo.addEventListener('input', event => {
+  if (event.target.name === 'details') event.target.setCustomValidity('');
+});
+
+demo.addEventListener('click', event => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  const { addon, change, confirm } = button.dataset;
+  if (addon) submitClient('Add-on change', `${change === 'add' ? 'Add' : 'Remove'} ${addon}.`, { change, value: addon });
+  if (confirm) {
+    saveOrders(readOrders().map(order => order.id === confirm ? { ...order, status: 'CONFIRMED' } : order));
+    announce('Request marked CONFIRMED.');
+  }
+});
+
+const range = document.querySelector('#comparison-range');
+range.addEventListener('input', () => range.parentElement.style.setProperty('--position', `${range.value}%`));
+
+document.addEventListener('click', event => {
+  if (event.target.closest('.button, .phone') && !matchMedia('(prefers-reduced-motion: reduce)').matches) navigator.vibrate?.(12);
+});
+window.addEventListener('hashchange', () => {
+  feedback = '';
+  renderDemo(true);
+});
+window.addEventListener('storage', event => {
+  if (event.key === storageKey && !demo.hidden) renderDemo();
+});
+
+if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const reveal = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entry.target.classList.add('reveal');
+      reveal.unobserve(entry.target);
+    }
+  }, { threshold: .12 });
+  document.querySelectorAll('#marketing .section').forEach(section => reveal.observe(section));
+}
+
+renderDemo(Boolean(location.hash.startsWith('#portal')));
