@@ -3,10 +3,12 @@
 const storageKey = 'atlas-demo-orders-v1';
 const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
 const addOns = ['Equipment Checks', 'Water Testing', 'Algae Treatment'];
+const weeklyService = 'Weekly Pool Service';
+const services = [weeklyService, 'Water Testing', 'Chemicals Only', 'Algae Treatment', 'Equipment Checks'];
 const clients = [
-  { name: 'The Hendersons', city: 'Lehi', day: 'Tuesday', email: 'hendersons@example.com', phone: '801-555-0101' },
-  { name: 'The Parkers', city: 'American Fork', day: 'Wednesday', email: 'parkers@example.com', phone: '801-555-0102' },
-  { name: 'The Riveras', city: 'Orem', day: 'Thursday', email: 'riveras@example.com', phone: '801-555-0103' },
+  { id: 'hendersons', name: 'The Hendersons', city: 'Lehi', day: 'Tuesday', email: 'hendersons@example.com', phone: '801-555-0101' },
+  { id: 'parkers', name: 'The Parkers', city: 'American Fork', day: 'Wednesday', email: 'parkers@example.com', phone: '801-555-0102' },
+  { id: 'riveras', name: 'The Riveras', city: 'Orem', day: 'Thursday', email: 'riveras@example.com', phone: '801-555-0103' },
 ];
 const visits = [
   {
@@ -28,21 +30,26 @@ const sampleOrders = [
 const marketing = document.querySelector('#marketing');
 const demo = document.querySelector('#demo');
 const leadForm = document.querySelector('#lead-form');
-let inMemory = sampleOrders;
+let inMemory = { orders: sampleOrders, addedClients: [], clientEdits: {} };
 
-function readOrders() {
+function readDemoState() {
   try {
     const saved = localStorage.getItem(storageKey);
-    return saved === null ? inMemory : JSON.parse(saved);
+    if (saved !== null) {
+      const data = JSON.parse(saved);
+      // Older demos saved only the order array.
+      return Array.isArray(data) ? { orders: data, addedClients: [], clientEdits: {} } : data;
+    }
   } catch {
-    return inMemory;
+    // Use the current page session if storage is unavailable.
   }
+  return inMemory;
 }
 
-function saveOrders(orders) {
-  inMemory = orders;
+function saveDemoState(data) {
+  inMemory = data;
   try {
-    localStorage.setItem(storageKey, JSON.stringify(orders));
+    localStorage.setItem(storageKey, JSON.stringify(data));
   } catch {
     // The demo still works for this page session if storage is unavailable.
   }
@@ -50,7 +57,8 @@ function saveOrders(orders) {
 
 function addOrder(fields) {
   const id = globalThis.crypto?.randomUUID?.() ?? String(Date.now()) + Math.random();
-  saveOrders([{ id, status: 'PENDING', ...fields }, ...readOrders()]);
+  const data = readDemoState();
+  saveDemoState({ ...data, orders: [{ id, status: 'PENDING', ...fields }, ...data.orders] });
   return id;
 }
 
@@ -137,8 +145,8 @@ function requestForm() {
   </form>`;
 }
 
-function ownerOverview(orders, state) {
-  const pending = orders.filter(order => order.status === 'PENDING');
+function ownerOverview(orders, stops, converted) {
+  const pending = orders.filter(order => order.status === 'PENDING' && !converted.has(order.id));
   const latest = pending[0];
   const requestType = {
     'Add-on change': 'an equipment change',
@@ -147,8 +155,8 @@ function ownerOverview(orders, state) {
     'Free water test': 'a free water test',
   }[latest?.kind] ?? 'pool service';
   return `<div class="metrics">
-    ${metric('Active clients', clients.length - Number(state.plan !== 'Active'))}
-    ${metric('Weekly route stops', clients.length - Number(state.plan !== 'Active'))}
+    ${metric('Active clients', stops.length)}
+    ${metric('Weekly route stops', stops.length)}
     ${metric('Pending orders', pending.length)}
   </div>${latest ? `<section class="card stack queue-item">
     <p>${text(latest.name)} requested ${requestType}. Open the Order Queue to confirm the latest request.</p>
@@ -156,33 +164,128 @@ function ownerOverview(orders, state) {
   </section>` : ''}`;
 }
 
-function ownerClients(state) {
-  return `<section class="card stack"><h3>Sample clients</h3>${clients.map((client, index) => `<article class="row">
-    <strong>${client.name}</strong><p>${client.city}</p>
-    <p>Plan: Weekly Pool Service · ${index === 0 ? text(state.plan) : 'Active'}</p>
-    <p>Visit day: ${index === 0 ? text(state.day) : client.day}</p>
-    <p><a href="mailto:${client.email}">${client.email}</a> · <a href="tel:+1-${client.phone}">${client.phone}</a></p>
-  </article>`).join('')}</section>`;
+function ownerRoster(data, state) {
+  const sampleClients = clients.map((client, index) => ({
+    ...client,
+    day: index === 0 ? state.day : client.day,
+    plan: index === 0 ? state.plan : 'Active',
+    services: index === 0 ? [weeklyService, ...state.addons] : [weeklyService],
+    ...data.clientEdits[client.id],
+  }));
+  return [...sampleClients, ...data.addedClients];
 }
 
-function weeklyRoute(state) {
-  const route = clients.slice(1);
-  if (state.plan === 'Active') route.unshift({ ...clients[0], day: state.day });
+function ownerClients(roster) {
+  return `<section class="card stack">
+    <div class="queue-head"><h3>Sample clients</h3><button class="button primary" data-add-client>Add client</button></div>
+    ${roster.map(client => `<article class="row">
+      <strong>${text(client.name)}</strong><p>${text(client.city)}</p>
+      <p>Plan: ${text(client.services.join(', ') || 'No services selected')} · ${text(client.plan)}</p>
+      <p>Visit day: ${text(client.day)}</p>
+      <p>${client.email ? `<a href="mailto:${text(encodeURIComponent(client.email).replace('%40', '@'))}">${text(client.email)}</a> · ` : ''}<a href="tel:${text(client.phone.replace(/[^+\d]/g, '').replace(/^(\d{10})$/, '+1$1'))}">${text(client.phone)}</a></p>
+      <button class="button secondary edit-client" data-edit-client="${text(client.id)}" aria-label="Edit services and visit day for ${text(client.name)}">Edit services and visit day</button>
+    </article>`).join('')}
+  </section>`;
+}
+
+function weeklyRoute(stops) {
   return `<section class="card stack"><h3>Weekly route</h3>${days.map(day => {
-    const stops = route.filter(client => client.day === day);
-    return `<article class="row"><strong>${day}</strong>${stops.length ? stops.map(stop => `<p>${stop.name} · ${stop.city}</p>`).join('') : '<p>No stops scheduled</p>'}</article>`;
+    const visits = stops.filter(client => client.day === day);
+    return `<article class="row"><strong>${day}</strong>${visits.length ? visits.map(stop => `<p>${text(stop.name)} · ${text(stop.city)}</p>`).join('') : '<p>No stops scheduled</p>'}</article>`;
   }).join('')}</section>`;
 }
 
-function ownerQueue(orders) {
+function ownerQueue(orders, converted) {
   if (!orders.length) return '<p>No orders yet.</p>';
-  return orders.map(order => `<article class="card queue-item">
-    <div class="queue-head"><h3>${text(order.kind)}</h3><span class="badge">${text(order.status)}</span></div>
-    <p><strong>${text(order.name)}</strong>${order.city ? ` · ${text(order.city)}` : ''}${order.phone ? ` · ${text(order.phone)}` : ''}</p>
-    ${order.details ? `<p>${text(order.details)}</p>` : ''}
-    ${order.status === 'PENDING' ? `<button class="button primary" data-confirm="${text(order.id)}" aria-label="Confirm ${text(order.kind)} for ${text(order.name)}">Confirm request</button>` : ''}
-    <p class="queue-confirmation" role="status" tabindex="-1"></p>
-  </article>`).join('');
+  return orders.map(order => {
+    const added = converted.has(order.id);
+    return `<article class="card queue-item" data-order-id="${text(order.id)}">
+      <div class="queue-head"><h3>${text(order.kind)}</h3><span class="badge${added ? ' converted' : ''}" tabindex="-1">${added ? 'ADDED AS CLIENT' : text(order.status)}</span></div>
+      <p><strong>${text(order.name)}</strong>${order.city ? ` · ${text(order.city)}` : ''}${order.phone ? ` · ${text(order.phone)}` : ''}</p>
+      ${order.details ? `<p>${text(order.details)}</p>` : ''}
+      ${added ? '' : `<div class="actions queue-actions">
+        ${order.status === 'PENDING' ? `<button class="button primary" data-confirm="${text(order.id)}" aria-label="Confirm ${text(order.kind)} for ${text(order.name)}">Confirm request</button>` : ''}
+        <button class="button secondary" data-convert-order="${text(order.id)}">Add as client</button>
+      </div>`}
+      <p class="queue-confirmation" role="status" tabindex="-1"></p>
+    </article>`;
+  }).join('');
+}
+
+function openClientForm(button) {
+  const data = readDemoState();
+  const { convertOrder, editClient } = button.dataset;
+  const order = data.orders.find(entry => entry.id === convertOrder);
+  const client = ownerRoster(data, serviceState(data.orders)).find(entry => entry.id === editClient);
+  const contact = order?.source === 'client' ? clients.find(entry => entry.name === order.name) : null;
+  const fields = { ...contact, ...order };
+  const dialog = demo.querySelector('#client-dialog');
+  const cityOptions = leadForm.elements.city.innerHTML;
+  dialog.innerHTML = `<form class="form" id="owner-client-form">
+    <h3 id="client-form-title">${client ? 'Edit services and visit day' : order ? 'Add as client' : 'Add client'}</h3>
+    ${client ? `<p>${text(client.name)}</p>` : `<div class="form-contact">
+      <label>Name<input name="name" autocomplete="name" maxlength="80" value="${text(fields.name)}" required autofocus></label>
+      <label>City<select name="city" autocomplete="address-level2" required>${cityOptions}</select></label>
+      <label>Phone<input name="phone" type="tel" autocomplete="tel" maxlength="40" value="${text(fields.phone)}" required></label>
+      <label>Email (optional)<input name="email" type="email" autocomplete="email" value="${text(fields.email)}"></label>
+    </div>`}
+    <fieldset class="client-services"><legend>Services</legend>
+      ${services.map(service => `<label><input type="checkbox" name="services" value="${service}" ${client?.services.includes(service) ? 'checked' : ''}>${service}</label>`).join('')}
+    </fieldset>
+    <label>Visit day<select name="day" required><option value="">Choose a day</option>${days.map(day => `<option>${day}</option>`).join('')}</select></label>
+    <div class="actions"><button class="button primary" type="submit">${client ? 'Save changes' : 'Save client'}</button>
+      <button class="button secondary" type="button" data-close-client-form>Cancel</button></div>
+  </form>`;
+  const form = dialog.querySelector('form');
+  if (order) form.dataset.convertOrder = order.id;
+  if (client) form.dataset.editClient = client.id;
+  if (form.elements.city) form.elements.city.value = fields.city ?? '';
+  form.elements.day.value = client?.day ?? '';
+  dialog.showModal();
+}
+
+function saveClient(form, fields) {
+  const data = readDemoState();
+  const { convertOrder, editClient } = form.dataset;
+  const changes = { services: fields.getAll('services'), day: fields.get('day') };
+  let clientId = editClient;
+  if (editClient) {
+    if (clients.some(client => client.id === editClient)) {
+      data.clientEdits = { ...data.clientEdits, [editClient]: changes };
+    } else {
+      data.addedClients = data.addedClients.map(client => client.id === editClient ? { ...client, ...changes } : client);
+    }
+  } else {
+    for (const name of ['name', 'phone']) {
+      if (fields.get(name).trim()) continue;
+      form.elements[name].setCustomValidity(`Enter a ${name}.`);
+      form.reportValidity();
+      return;
+    }
+    if (convertOrder && data.addedClients.some(client => client.orderId === convertOrder)) {
+      form.closest('dialog').close();
+      renderDemo();
+      return;
+    }
+    clientId = globalThis.crypto?.randomUUID?.() ?? String(Date.now()) + Math.random();
+    data.addedClients = [...data.addedClients, {
+      id: clientId,
+      orderId: convertOrder,
+      name: fields.get('name').trim(),
+      city: fields.get('city'),
+      phone: fields.get('phone').trim(),
+      email: fields.get('email').trim(),
+      plan: 'Active',
+      ...changes,
+    }];
+  }
+  saveDemoState(data);
+  form.closest('dialog').close();
+  renderDemo();
+  const target = convertOrder
+    ? `[data-order-id="${CSS.escape(convertOrder)}"] .badge`
+    : `[data-edit-client="${CSS.escape(clientId)}"]`;
+  demo.querySelector(target)?.focus();
 }
 
 function requestDetails(orders) {
@@ -213,11 +316,15 @@ function renderDemo(moveFocus = false) {
     const owner = role === 'owner';
     const tabs = owner ? ownerTabs : clientTabs;
     const tab = Object.hasOwn(tabs, requested) ? requested : 'overview';
-    const orders = readOrders();
+    const data = readDemoState();
+    const { orders } = data;
     const state = serviceState(orders);
     const clientOrders = orders.filter(order => order.source === 'client');
+    const roster = owner ? ownerRoster(data, state) : [];
+    const stops = roster.filter(client => client.plan === 'Active');
+    const converted = new Set(data.addedClients.map(client => client.orderId));
     const views = owner
-      ? { overview: () => ownerOverview(orders, state), clients: () => ownerClients(state), route: () => weeklyRoute(state), queue: () => ownerQueue(orders) }
+      ? { overview: () => ownerOverview(orders, stops, converted), clients: () => ownerClients(roster), route: () => weeklyRoute(stops), queue: () => ownerQueue(orders, converted) }
       : {
           overview: () => clientOverview(clientOrders, state),
           history: serviceHistory,
@@ -229,7 +336,8 @@ function renderDemo(moveFocus = false) {
       <nav class="demo-nav" aria-label="${owner ? 'Owner dashboard' : 'Client portal'}">
         ${Object.entries(tabs).map(([key, label]) => `<a class="button secondary" href="#portal/${role}/${key}"${key === tab ? ' aria-current="page"' : ''}>${label}</a>`).join('')}
       </nav>
-      <div class="demo-content" aria-label="${tabs[tab]}">${views[tab]()}</div>`;
+      <div class="demo-content" aria-label="${tabs[tab]}">${views[tab]()}</div>
+      ${owner ? '<dialog class="card client-dialog" id="client-dialog" aria-labelledby="client-form-title"></dialog>' : ''}`;
   }
 
   if (moveFocus) {
@@ -256,6 +364,10 @@ demo.addEventListener('submit', event => {
   event.preventDefault();
   const form = event.target;
   const data = new FormData(form);
+  if (form.id === 'owner-client-form') {
+    saveClient(form, data);
+    return;
+  }
   if (form.id === 'service-request') {
     const details = data.get('details').trim();
     if (!details) {
@@ -273,16 +385,34 @@ demo.addEventListener('submit', event => {
 });
 
 demo.addEventListener('input', event => {
-  if (event.target.name === 'details') event.target.setCustomValidity('');
+  if (event.target.matches('[name=details], #owner-client-form [name=name], #owner-client-form [name=phone]')) event.target.setCustomValidity('');
 });
 
 demo.addEventListener('click', event => {
   const button = event.target.closest('button');
   if (!button) return;
+  if (button.matches('[data-add-client], [data-convert-order], [data-edit-client]')) {
+    openClientForm(button);
+    return;
+  }
+  if (button.hasAttribute('data-close-client-form')) {
+    button.closest('dialog').close();
+    return;
+  }
   const { addon, change, confirm } = button.dataset;
   if (addon) submitClient('Add-on change', `${change === 'add' ? 'Add' : 'Remove'} ${addon}.`, { change, value: addon });
   if (confirm) {
-    saveOrders(readOrders().map(order => order.id === confirm ? { ...order, status: 'CONFIRMED' } : order));
+    const data = readDemoState();
+    const order = data.orders.find(entry => entry.id === confirm);
+    if (order?.status !== 'PENDING' || data.addedClients.some(client => client.orderId === confirm)) return;
+    const edits = data.clientEdits.hendersons;
+    if (order.source === 'client' && edits) {
+      if (order.change === 'day') edits.day = order.value;
+      if (order.change === 'add') edits.services = [...new Set([...edits.services, order.value])];
+      if (order.change === 'remove') edits.services = edits.services.filter(service => service !== order.value);
+    }
+    data.orders = data.orders.map(entry => entry.id === confirm ? { ...entry, status: 'CONFIRMED' } : entry);
+    saveDemoState(data);
     const item = button.closest('.queue-item');
     const status = item.querySelector('.queue-confirmation');
     item.querySelector('.badge').textContent = 'CONFIRMED';
@@ -302,7 +432,7 @@ window.addEventListener('hashchange', () => {
   renderDemo(true);
 });
 window.addEventListener('storage', event => {
-  if (event.key === storageKey && !demo.hidden) renderDemo();
+  if ((event.key === storageKey || event.key === null) && !demo.hidden && !demo.querySelector('dialog[open]')) renderDemo();
 });
 
 if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
