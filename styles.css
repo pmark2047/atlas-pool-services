@@ -148,7 +148,7 @@ button { cursor: pointer; }
 .before-label { left: .7rem; }
 .after-label { right: .7rem; }
 .split { position: absolute; inset-block: 0; left: clamp(0px, calc(var(--position) - 1px), calc(100% - 2px)); width: 2px; background: white; }
-.compare-handle { background: white; width: var(--handle-size); height: var(--handle-size); display: grid; place-items: center; border-radius: 50%; position: absolute; top: 50%; left: clamp(calc(var(--handle-size) / 2), var(--position), calc(100% - var(--handle-size) / 2)); transform: translate(-50%, -50%); font-weight: 800; }
+.compare-handle { background: white; width: var(--handle-size); height: var(--handle-size); display: grid; place-items: center; position: absolute; top: 50%; left: clamp(calc(var(--handle-size) / 2), var(--position), calc(100% - var(--handle-size) / 2)); transform: translate(-50%, -50%); font-weight: 800; }
 .compare input { position: absolute; inset: 0; margin: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; }
 .compare:focus-within { outline: 3px solid #287eac; outline-offset: 4px; }
 .comparison figcaption, .fine { font-size: .875rem; color: var(--muted); }
@@ -174,6 +174,7 @@ textarea { resize: vertical; }
 body:has(.demo:not([hidden])) { background: #f4f6f6; }
 .demo-content > .card { border-top-color: #91b9cd; }
 .demo .metric { border-top: 3px solid #5aa6c8; }
+.demo .metric p, .demo .metric strong { color: var(--navy); }
 .demo-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 1rem; }
 .demo-header p { margin-top: .5rem; }
 .demo-nav { padding-bottom: .85rem; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: .45rem; margin-block: 1.5rem; }
@@ -191,7 +192,7 @@ body:has(.demo:not([hidden])) { background: #f4f6f6; }
 .queue-item > .button, .queue-confirmation:not(:empty) { margin-top: .8rem; }
 .queue-confirmation:empty { display: none; }
 .queue-confirmation:not(:empty) { display: flex; align-items: center; min-height: 46px; }
-.reveal, .demo-content { animation: appear .43s ease-out both; }
+.reveal, .demo-content:not(:has(.metric)) { animation: appear .43s ease-out both; }
 @keyframes appear { from { opacity: .35; transform: translateY(.55rem); } to { opacity: 1; transform: none; } }
 @media (min-width: 37rem) {
   .water-grid, .contact-grid, .service-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -201,7 +202,7 @@ body:has(.demo:not([hidden])) { background: #f4f6f6; }
   .service-list p { grid-column: auto; }
 }
 @media (min-width: 49rem) {
-  html { scroll-padding-top: 8.5rem; }
+  html { scroll-padding-top: calc(var(--header) + 4.75rem); }
   .site-header { position: sticky; top: 0; }
   .main-nav { display: flex; }
   .hero-inner { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
