@@ -451,7 +451,9 @@ function updateHeroPhoto() {
   scrollFrame = 0;
   if (motionPreference.matches || marketing.hidden) return;
 
-  const offset = Math.min(20, Math.max(0, window.scrollY * .1));
+  const frame = heroPhoto.parentElement.getBoundingClientRect();
+  const scrolled = Math.min(frame.height, Math.max(0, -frame.top));
+  const offset = scrolled * .1;
   heroPhoto.style.setProperty('--photo-offset', `${offset}px`);
 }
 
@@ -476,3 +478,4 @@ syncMotionPreference();
 motionPreference.addEventListener('change', syncMotionPreference);
 window.addEventListener('scroll', scheduleHeroPhoto, { passive: true });
 window.addEventListener('hashchange', scheduleHeroPhoto);
+window.addEventListener('resize', scheduleHeroPhoto);

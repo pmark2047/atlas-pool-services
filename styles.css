@@ -204,8 +204,9 @@ body:has(.demo:not([hidden])) { background: #f4f6f6; }
 .queue-confirmation:not(:empty) { display: flex; align-items: center; min-height: 46px; }
 @media (prefers-reduced-motion: no-preference) {
   .hero-visual .hero-photo {
-    inset-block-start: -20px;
-    height: calc(100% + 20px);
+    /* Match the 10% travel across the full height of the hero. */
+    inset-block-start: calc(-10% - 1px);
+    height: calc(110% + 2px);
     transform: translate3d(0, var(--photo-offset, 0px), 0);
   }
 }
