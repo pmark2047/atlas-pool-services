@@ -479,3 +479,25 @@ motionPreference.addEventListener('change', syncMotionPreference);
 window.addEventListener('scroll', scheduleHeroPhoto, { passive: true });
 window.addEventListener('hashchange', scheduleHeroPhoto);
 window.addEventListener('resize', scheduleHeroPhoto);
+
+const viewportEffects = new IntersectionObserver(entries => {
+  for (const { isIntersecting, target } of entries) {
+    if (!isIntersecting) continue;
+
+    viewportEffects.unobserve(target);
+    if (!motionPreference.matches) target.classList.add('entered-view');
+  }
+}, { threshold: .18 });
+
+marketing.querySelectorAll(':scope > section:not(.hero), :scope > .trust').forEach(section => {
+  viewportEffects.observe(section);
+});
+viewportEffects.observe(range.parentElement);
+
+function dismissSliderHint() {
+  viewportEffects.unobserve(range.parentElement);
+  range.parentElement.classList.remove('entered-view');
+}
+
+range.addEventListener('pointerdown', dismissSliderHint, { once: true });
+range.addEventListener('focus', dismissSliderHint, { once: true });

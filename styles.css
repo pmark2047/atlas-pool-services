@@ -209,6 +209,18 @@ body:has(.demo:not([hidden])) { background: #f4f6f6; }
     height: calc(110% + 2px);
     transform: translate3d(0, var(--photo-offset, 0px), 0);
   }
+
+  #marketing > .entered-view { animation: section-fade-in 180ms ease-out; }
+  .compare.entered-view .compare-handle { animation: slider-hint 420ms ease-in-out; }
+
+  @keyframes section-fade-in {
+    from { opacity: .86; }
+    to { opacity: 1; }
+  }
+
+  @keyframes slider-hint {
+    50% { translate: 5px 0; }
+  }
 }
 @media (min-width: 37rem) {
   .feature-grid, .service-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
