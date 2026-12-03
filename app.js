@@ -443,15 +443,36 @@ window.addEventListener('storage', event => {
   if ((event.key === storageKey || event.key === null) && !demo.hidden && !demo.querySelector('dialog[open]')) renderDemo();
 });
 
-if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-  const reveal = new IntersectionObserver(entries => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue;
-      entry.target.classList.add('reveal');
-      reveal.unobserve(entry.target);
-    }
-  }, { threshold: .12 });
-  document.querySelectorAll('#marketing .section').forEach(section => reveal.observe(section));
+const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+const heroPhoto = marketing.querySelector('.hero-photo');
+let scrollFrame = 0;
+
+function updateHeroPhoto() {
+  scrollFrame = 0;
+  if (motionPreference.matches || marketing.hidden) return;
+
+  const offset = Math.min(20, Math.max(0, window.scrollY * .1));
+  heroPhoto.style.setProperty('--photo-offset', `${offset}px`);
+}
+
+function scheduleHeroPhoto() {
+  if (!scrollFrame && !motionPreference.matches && !marketing.hidden) {
+    scrollFrame = requestAnimationFrame(updateHeroPhoto);
+  }
+}
+
+function syncMotionPreference() {
+  if (motionPreference.matches) {
+    cancelAnimationFrame(scrollFrame);
+    scrollFrame = 0;
+    heroPhoto.style.removeProperty('--photo-offset');
+  } else {
+    scheduleHeroPhoto();
+  }
 }
 
 renderDemo(Boolean(location.hash.startsWith('#portal')));
+syncMotionPreference();
+motionPreference.addEventListener('change', syncMotionPreference);
+window.addEventListener('scroll', scheduleHeroPhoto, { passive: true });
+window.addEventListener('hashchange', scheduleHeroPhoto);

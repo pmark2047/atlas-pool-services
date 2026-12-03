@@ -34,21 +34,14 @@
   <main id="main">
     <div id="marketing">
       <section class="hero" id="home" aria-labelledby="hero-title">
-        <img class="hero-photo" src="assets/utah-pool.webp" width="1024" height="412" alt="" fetchpriority="high">
+        <div class="hero-visual photo-frame" aria-hidden="true">
+          <img class="hero-photo" src="assets/utah-pool.webp" width="1024" height="412" alt="" fetchpriority="high">
+        </div>
         <div class="wrap hero-inner">
           <div class="hero-intro">
-            <p class="eyebrow">Locally Owned · Utah County</p>
             <h1 id="hero-title">A clean, safe <em>pool</em> — without the weekend work</h1>
-            <p class="hero-copy">Residential pool care in Lehi, American Fork, Orem, Provo, Pleasant Grove, and Saratoga Springs. Enjoy safe, balanced water your kids can swim in.</p>
-            <div class="actions">
-              <a class="button primary" href="#water-test">Get a Free Water Test</a>
-              <a class="button on-dark" href="tel:+18016026221">Call (801) 602-6221</a>
-            </div>
-            <ul class="hero-trust" aria-label="Pool care highlights">
-              <li><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="1"/><path d="M10 17h4"/></svg>Text or call (801) 602-6221</li>
-              <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3c3 5 6 8 6 12a6 6 0 0 1-12 0c0-4 3-7 6-12Z"/></svg>Free water test</li>
-              <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2"/></svg>Locally owned &amp; operated</li>
-            </ul>
+            <p class="hero-copy">Residential pool care for safe, balanced water across Utah County.</p>
+            <a class="button primary" href="#water-test">Get a Free Water Test</a>
           </div>
           <div class="hero-request" id="water-test">
             <form id="lead-form" class="card form hero-form">
@@ -66,7 +59,13 @@
           </div>
         </div>
       </section>
-      <div class="trust"><div class="wrap trust-inner"><strong>Clean Pools | Clear Minds</strong><span>Residential pool care</span><span>Locally owned &amp; operated</span><span>Utah County, UT</span></div></div>
+      <div class="trust">
+        <ul class="wrap trust-inner" aria-label="Pool care highlights">
+          <li><a href="#water-test">Free water test</a></li>
+          <li>Locally owned &amp; operated</li>
+          <li>Text or call <a class="phone" href="tel:+18016026221">(801) 602-6221</a></li>
+        </ul>
+      </div>
 
       <section class="section wrap services" id="services" aria-labelledby="services-title">
         <div class="section-heading"><p class="eyebrow">Pool care</p><h2 id="services-title">Spend more time in the water.</h2><p>From weekly maintenance to a one-time water test, Brigham can help you find the right care for your pool.</p></div>
@@ -80,9 +79,41 @@
         <a class="button secondary" href="sms:+18016026221">Text to request a quote</a>
       </section>
 
-      <section id="before-after" class="water-section" aria-labelledby="water-title">
-        <div class="wrap section water-grid">
-          <div><p class="eyebrow">Utah County pool water</p><h2 id="water-title">Hard water is a local reality.</h2><p>Utah County water is very hard, with a median of <strong>16.8 grains per gallon</strong>. Hard water and scale are the top local pool complaint. White buildup at the waterline or cloudy water are good reasons to get your water checked.</p><a class="button primary" href="#water-test">Get a Free Water Test</a></div>
+      <section class="feature water-section" aria-labelledby="water-title">
+        <div class="wrap section feature-grid">
+          <div class="photo-frame feature-photo">
+            <img src="assets/pool-before.webp" width="768" height="512" alt="Illustration of cloudy pool water" loading="lazy">
+          </div>
+          <div class="feature-copy">
+            <p class="eyebrow">Utah County pool water</p>
+            <h2 id="water-title">Hard water is a local reality.</h2>
+            <p>Utah County water is very hard, with a median of <strong>16.8 grains per gallon</strong>. Hard water and scale are the top local pool complaint, and white buildup or cloudy water are good reasons to get your water checked.</p>
+            <a class="feature-link" href="#water-test">Get a free water test <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+      </section>
+
+      <section class="feature seasons" id="seasons" aria-labelledby="seasons-title">
+        <div class="wrap section feature-grid feature-reversed">
+          <div class="photo-frame feature-photo">
+            <img src="assets/utah-pool.webp" width="1024" height="412" alt="" loading="lazy">
+          </div>
+          <div class="feature-copy">
+            <p class="eyebrow">Year-round pool care</p>
+            <h2 id="seasons-title">Ready for every Utah season.</h2>
+            <p>Utah County’s swim season typically runs mid-May–September. Get the water and equipment ready before opening, then protect the pool as the weather turns cold.</p>
+            <a class="feature-link" href="#season-schedule">See the seasonal schedule <span aria-hidden="true">→</span></a>
+          </div>
+          <dl class="season-schedule" id="season-schedule">
+            <div><dt>Openings <span>Late April–mid-May</span></dt><dd>Get the pool ready to circulate, check the equipment, and balance the water for swim season.</dd></div>
+            <div><dt>Closings <span>September–October</span></dt><dd>Clean up after swim season and prepare the pool for colder weather.</dd></div>
+            <div><dt>Winterization <span>November–March</span></dt><dd>Protect the pool and its equipment through Utah’s cold months.</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="feature" id="before-after" aria-labelledby="comparison-title">
+        <div class="wrap section feature-grid">
           <figure class="comparison">
             <div class="compare" id="compare">
               <img src="assets/pool-after.webp" width="768" height="512" alt="Illustration of the pool with clear blue water" loading="lazy">
@@ -94,28 +125,31 @@
             </div>
             <figcaption>Slide to compare. Illustrative example.</figcaption>
           </figure>
+          <div class="feature-copy">
+            <h2 id="comparison-title">From cloudy to clear.</h2>
+            <p>Cloudy water can be a sign your pool needs attention. Move the slider to compare an illustration of cloudy water with clear water.</p>
+            <a class="feature-link" href="#water-test">Request a water test <span aria-hidden="true">→</span></a>
+          </div>
         </div>
       </section>
 
-      <section class="seasons" id="seasons" aria-labelledby="seasons-title">
-        <div class="section wrap">
-          <div class="section-heading"><p class="eyebrow">Year-round pool care</p><h2 id="seasons-title">Ready for every Utah season.</h2><p>Utah County’s swim season typically runs mid-May–September.</p></div>
-          <div class="season-grid">
-            <article class="card"><p class="eyebrow">Late April–mid-May</p><h3>Openings</h3><p>Get the pool ready to circulate, check the equipment, and balance the water for swim season.</p></article>
-            <article class="card"><p class="eyebrow">September–October</p><h3>Closings</h3><p>Clean up after swim season and prepare the pool for colder weather.</p></article>
-            <article class="card"><p class="eyebrow">November–March</p><h3>Winterization</h3><p>Protect the pool and its equipment through Utah’s cold months.</p></article>
+      <section class="reviews" aria-labelledby="reviews-title">
+        <div class="wrap section">
+          <div class="section-heading">
+            <p class="eyebrow">Sample testimonials</p>
+            <h2 id="reviews-title">What pool owners say.</h2>
+          </div>
+          <div class="testimonials">
+            <figure><blockquote>“We could finally enjoy the pool without spending Saturday cleaning it.”</blockquote><figcaption>Sarah · Lehi</figcaption></figure>
+            <figure><blockquote>“The water test helped us understand why the pool kept looking cloudy.”</blockquote><figcaption>Mike · Orem</figcaption></figure>
           </div>
         </div>
       </section>
 
       <section class="contact" aria-labelledby="test-title">
-        <div class="wrap section contact-grid">
-          <div><p class="eyebrow">Free water test</p><h2 id="test-title">Let’s take a look at your pool.</h2><p>Tell us where you’re located and how to reach you. You can also <a class="phone" href="sms:+18016026221">text Brigham at (801) 602-6221</a>.</p>
-          </div>
-          <div class="testimonials">
-            <p class="eyebrow">Sample testimonials</p>
-            <figure><blockquote>“We could finally enjoy the pool without spending Saturday cleaning it.”</blockquote><figcaption>Sarah · Lehi</figcaption></figure>
-            <figure><blockquote>“The water test helped us understand why the pool kept looking cloudy.”</blockquote><figcaption>Mike · Orem</figcaption></figure>
+        <div class="wrap section">
+          <div class="feature-copy">
+            <p class="eyebrow">Free water test</p><h2 id="test-title">Let’s take a look at your pool.</h2><p>Tell us where you’re located and how to reach you. You can also <a class="phone" href="sms:+18016026221">text Brigham at (801) 602-6221</a>.</p>
           </div>
         </div>
       </section>
